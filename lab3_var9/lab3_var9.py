@@ -12,12 +12,12 @@ sys.stdout.reconfigure(encoding='utf-8')
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 #parametrai
-K = 2
-A, W1 = 1, 3
-B, W2 = 9, 1
-X0, V0 = 0, 2
-T_MAX = 20
-RODYTI = True
+K = 2              # savasis dažnis: lygtyje x'' + K^2 x, t. y. x'' + 4x
+A, W1 = 1, 3       # pirmasis dešinės pusės narys A*sin(W1*t) = 1*sin(3t)
+B, W2 = 9, 1       # antrasis dešinės pusės narys B*cos(W2*t) = 9*cos(t)
+X0, V0 = 0, 2      # pradinės sąlygos: x(0) = X0, x'(0) = V0
+T_MAX = 20         # kintamojo intervalas: 0 <= t <= T_MAX (sprendimui ir grafikams)
+RODYTI = True      # True - atidaro grafikų langus, False - tik išsaugo .png failus
 #
 
 K, A, W1, B, W2, X0, V0 = (sp.nsimplify(v) for v in (K, A, W1, B, W2, X0, V0))
