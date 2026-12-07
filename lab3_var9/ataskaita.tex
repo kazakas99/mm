@@ -7,11 +7,13 @@
 \usepackage{graphicx}
 \usepackage{float}
 \usepackage{caption}
+\usepackage{booktabs}
 \usepackage{xcolor}
 \usepackage{listings}
 \usepackage{hyperref}
 
 \renewcommand{\figurename}{pav}
+\renewcommand{\tablename}{lentelė}
 \DeclareCaptionLabelFormat{lt}{#2~#1}
 \captionsetup{labelformat=lt, labelsep=period, font=small}
 
@@ -55,7 +57,9 @@ Kompiuterinė programa parašyta \texttt{Python} kalba: analizinis sprendinys ga
 (\texttt{solve\_ivp}, RK45), grafikai -- su \texttt{Matplotlib}. Programos kodas pateiktas priede.
 
 %=====================================================================
-\section{Lygties tipas}
+\section{Taikyti metodai}
+
+\subsection{Lygties tipas}
 Tai \textbf{antrosios eilės tiesinė nehomogeninė lygtis su pastoviais koeficientais}: $x$ ir jo
 išvestinės įeina pirmuoju laipsniu, koeficientai ($1$ ir $4$) nepriklauso nuo $t$, o dešinė pusė
 $f(t)=\sin 3t+9\cos t\neq0$.
@@ -68,8 +72,70 @@ Bendrasis sprendinys yra $x=x_h+x_p$. Čia $x_h$ -- homogeninės lygties bendras
 (laisvieji svyravimai), $x_p$ -- atskirasis nehomogeninės lygties sprendinys (priverstiniai
 svyravimai).
 
+\subsection{Charakteristinės lygties metodas (homogeninė lygtis)}
+Lygčiai $x''+px'+qx=0$ ieškome sprendinio pavidalu $x=e^{rt}$ ir gauname charakteristinę lygtį
+$r^2+pr+q=0$. Pagal jos šaknis:
+\[
+\begin{array}{ll}
+  r_1\neq r_2 \text{ (realios)}: & x_h=C_1e^{r_1t}+C_2e^{r_2t},\\[2pt]
+  r_1=r_2=r: & x_h=(C_1+C_2t)\,e^{rt},\\[2pt]
+  r_{1,2}=\alpha\pm\beta i: & x_h=e^{\alpha t}\big(C_1\cos\beta t+C_2\sin\beta t\big).
+\end{array}
+\]
+Mūsų atveju $p=0$, $q=k^2$, todėl $r_{1,2}=\pm ki$ ir $x_h=C_1\cos kt+C_2\sin kt$ --
+harmoniniai laisvieji svyravimai su savuoju dažniu $k$.
+
+\subsection{Neapibrėžtųjų koeficientų metodas ir superpozicijos principas}
+Jei dešinė pusė yra $f(t)=e^{\alpha t}\big(P_n(t)\cos\beta t+Q_m(t)\sin\beta t\big)$, atskirojo
+sprendinio ieškome pavidalu
+\[
+  x_p=t^{s}\,e^{\alpha t}\big(M_N(t)\cos\beta t+N_N(t)\sin\beta t\big),\qquad N=\max(n,m),
+\]
+čia $M_N$, $N_N$ -- $N$-ojo laipsnio daugianariai su nežinomais koeficientais, o $s$ -- kiek kartų
+skaičius $\alpha+\beta i$ yra charakteristinės lygties šaknis ($s=0$ -- \emph{nerezonansinis}
+atvejis, $s=1$ -- \emph{rezonansas}). Įstatę $x_p$ į lygtį ir sulyginę koeficientus prie
+$\cos\beta t$ ir $\sin\beta t$, randame nežinomuosius.
+
+Kai dešinė pusė yra kelių tokių funkcijų suma $f=f_1+f_2$, taikome \textbf{superpozicijos
+principą}: $x_p=x_{p1}+x_{p2}$, kur $x_{p1}$ ir $x_{p2}$ -- lygčių su dešinėmis pusėmis $f_1$ ir
+$f_2$ atskirieji sprendiniai.
+
+Lygčiai $x''+k^2x=a\sin\omega t$ (kai $\omega\neq k$) iš karto gaunama (analogiškai su $\cos$)
+\[
+  x_p=\frac{a}{k^2-\omega^2}\sin\omega t ,
+\]
+todėl priverstinių svyravimų amplitudė $|a|/|k^2-\omega^2|$ tuo didesnė, kuo $\omega$ arčiau $k$.
+
+\subsection{Koši uždavinys}
+Bendrasis sprendinys $x=x_h+x_p$ turi dvi laisvąsias konstantas $C_1$, $C_2$; jas randame iš
+pradinių sąlygų $x(0)=x_0$, $x'(0)=v_0$ (dviejų tiesinių lygčių sistema).
+
+\subsection{Sprendimas kompiuterine programa}
+\begin{itemize}\sloppy
+  \item \textbf{Analizinis:} funkcija \texttt{sympy.dsolve} su parametru \texttt{ics}
+        (pradinės sąlygos) simboliškai išsprendžia Koši uždavinį. Rezultatas palygintas su
+        sprendiniu ranka (\texttt{simplify} skirtumo) ir patikrintas įstatant į lygtį.
+  \item \textbf{Skaitinis (patikrinimui):} antrosios eilės lygtis pakeičiama pirmosios eilės
+        sistema ($v=x'$)
+        \[
+          \begin{cases}
+            x'=v,\\
+            v'=a\sin\omega_1t+b\cos\omega_2t-k^2x,
+          \end{cases}
+          \qquad x(0)=x_0,\quad v(0)=v_0,
+        \]
+        ir sprendžiama funkcija \texttt{solve\_ivp} (biblioteka \texttt{scipy.integrate}),
+        metodas \texttt{RK45} -- Dormando--Princo Rungės--Kuto metodas su automatiniu žingsnio
+        parinkimu; tolerancijos $\texttt{rtol}=10^{-10}$, $\texttt{atol}=10^{-12}$.
+  \item \textbf{Periodas:} jei visi dažniai $\omega_j$ (kartu su $k$) tarpusavyje racionalūs,
+        tai $T=2\pi/\gcd(\omega_j)$, t.\,y. mažiausias bendras dedamųjų periodų $2\pi/\omega_j$
+        kartotinis.
+  \item \textbf{Amplitudė:} $\max|x(t)|$ ieškomas skaitiškai per vieną periodą
+        (200\,001 tinklo taškas); laisvųjų svyravimų amplitudė $R=\sqrt{C_1^2+C_2^2}$.
+\end{itemize}
+
 %=====================================================================
-\section{Analizinis sprendimas}
+\section{Sprendimas}
 
 \subsection{Homogeninė lygtis}
 $x''+4x=0$. Charakteristinė lygtis:
@@ -128,7 +194,9 @@ $x''(t)=12\cos2t-\tfrac{26}{5}\sin2t+\tfrac95\sin3t-3\cos t$, todėl
 o $x(0)=-3+3=0$, $x'(0)=\tfrac{13}{5}-\tfrac35=2$. Sprendinys teisingas.
 
 %=====================================================================
-\section{Palyginimas su kompiuterine programa}
+\section{Rezultatai}
+
+\subsection{Palyginimas su kompiuterine programa}
 \texttt{SymPy} funkcija \texttt{dsolve} su pradinėmis sąlygomis grąžino
 \[
   x(t)=\frac{13\sin2t}{10}-\frac{\sin3t}{5}+3\cos t-3\cos2t ,
@@ -136,10 +204,32 @@ o $x(0)=-3+3=0$, $x'(0)=\tfrac{13}{5}-\tfrac35=2$. Sprendinys teisingas.
 t.\,y. tą patį sprendinį: programoje \texttt{simplify} ranka ir \texttt{SymPy} gautų sprendinių
 skirtumą supaprastino iki $0$, o įstačius sprendinį į lygtį gauta tapatybė. Papildomai lygtis
 išspręsta skaitiškai (\texttt{solve\_ivp}, RK45): didžiausias skirtumas nuo analizinio sprendinio
-intervale $[0;20]$ yra $1.8\cdot10^{-9}$ (4~pav.).
+intervale $[0;20]$ yra $1.8\cdot10^{-9}$ (4~pav.). Kai kurios reikšmės pateiktos
+1~lentelėje.
 
-%=====================================================================
-\section{Sprendinio tyrimas, kai \texorpdfstring{$t\to+\infty$}{t -> +oo}. Periodas ir amplitudė}
+\begin{table}[H]
+  \centering
+  \caption{Analizinio ir skaitinio sprendinių reikšmės.}
+  \begin{tabular}{rrrrr}
+    \toprule
+    $t$ & $x(t)$ (analizinis) & $x(t)$ (\texttt{solve\_ivp}) & skirtumas & $x'(t)$ \\
+    \midrule
+     0 &  0.00000000 &  0.00000000 & $0$                & 2.000000 \\
+     2 & -0.21546979 & -0.21546979 & $6.4\cdot10^{-11}$ & -9.544283 \\
+     4 & -0.13095046 & -0.13095046 & $2.3\cdot10^{-10}$ & 7.321945 \\
+     6 & -0.19839836 & -0.19839836 & $5.8\cdot10^{-10}$ & -0.583361 \\
+     8 &  2.24331970 &  2.24331970 & $6.4\cdot10^{-10}$ & -7.439917 \\
+    10 & -2.35702562 & -2.35702562 & $1.3\cdot10^{-10}$ & 8.078197 \\
+    12 &  0.28012875 &  0.28012876 & $8.3\cdot10^{-10}$ & -2.644108 \\
+    14 &  3.83351109 &  3.83351109 & $1.3\cdot10^{-9}$  & -3.609171 \\
+    16 & -4.50514290 & -4.50514290 & $9.6\cdot10^{-10}$ & 6.725337 \\
+    18 &  1.18728649 &  1.18728649 & $3.7\cdot10^{-10}$ & -3.532831 \\
+    20 &  4.25466960 &  4.25466960 & $1.7\cdot10^{-9}$  & 0.569252 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Sprendinio tyrimas, kai \texorpdfstring{$t\to+\infty$}{t -> +oo}. Periodas ir amplitudė}
 
 \paragraph{Elgesys, kai $t\to+\infty$.} Sprendinys yra trijų harmonikų suma:
 \[
