@@ -1,0 +1,248 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{hyperref}
+
+\renewcommand{\figurename}{pav}
+\DeclareCaptionLabelFormat{lt}{#2~#1}
+\captionsetup{labelformat=lt, labelsep=period, font=small}
+
+\lstset{
+  language=Python, basicstyle=\ttfamily\footnotesize, breaklines=true,
+  keywordstyle=\color{blue!70!black}, commentstyle=\color{green!40!black},
+  stringstyle=\color{red!60!black}, frame=single, numbers=left,
+  numberstyle=\tiny\color{gray}, showstringspaces=false, extendedchars=true,
+  literate={ą}{{\k{a}}}1 {č}{{\v{c}}}1 {ę}{{\k{e}}}1 {ė}{{\.{e}}}1
+           {į}{{\k{i}}}1 {š}{{\v{s}}}1 {ų}{{\k{u}}}1 {ū}{{\={u}}}1
+           {ž}{{\v{z}}}1 {Ą}{{\k{A}}}1 {Č}{{\v{C}}}1 {Ę}{{\k{E}}}1 {Ė}{{\.{E}}}1
+           {Į}{{\k{I}}}1 {Š}{{\v{S}}}1 {Ų}{{\k{U}}}1 {Ū}{{\={U}}}1 {Ž}{{\v{Z}}}1
+}
+
+\title{\textbf{III laboratorinis darbas}\\[4pt]\large Materialaus taško priverstiniai svyravimai\\
+Variantas Nr.~9}
+\author{Edvin Katenel, 1 grupė}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section*{Užduoties formulavimas}
+Materialaus taško priverstiniai svyravimai aprašomi antrosios eilės diferencialine lygtimi
+\[
+  x''(t)+k^2x(t)=a\sin(\omega_1t)+b\cos(\omega_2t).
+\]
+Analiziškai ir naudodami kompiuterinę programą išspręskite Koši uždavinį, palyginkite gautus
+analizinius sprendinius, nubrėžkite sprendinio grafiką. Ištirkite sprendinį, kai $t\to+\infty$.
+Nurodykite svyravimų periodą ir amplitudę.
+
+\medskip
+\textbf{Variantas Nr.~9:}
+\[
+  x''(t)+4x(t)=\sin(3t)+9\cos t,\qquad x(0)=0,\quad x'(0)=2 .
+\]
+Čia $k=2$, $a=1$, $\omega_1=3$, $b=9$, $\omega_2=1$.
+
+Kompiuterinė programa parašyta \texttt{Python} kalba: analizinis sprendinys gautas su
+\texttt{SymPy} (\texttt{dsolve}), palyginimui -- skaitinis sprendinys su \texttt{SciPy}
+(\texttt{solve\_ivp}, RK45), grafikai -- su \texttt{Matplotlib}. Programos kodas pateiktas priede.
+
+%=====================================================================
+\section{Lygties tipas}
+Tai \textbf{antrosios eilės tiesinė nehomogeninė lygtis su pastoviais koeficientais}: $x$ ir jo
+išvestinės įeina pirmuoju laipsniu, koeficientai ($1$ ir $4$) nepriklauso nuo $t$, o dešinė pusė
+$f(t)=\sin 3t+9\cos t\neq0$.
+
+Fizikinė prasmė: lygtis aprašo materialaus taško svyravimus be pasipriešinimo (nėra nario su $x'$),
+kai jį veikia išorinė periodinė jėga $f(t)$. Savasis (laisvųjų svyravimų) dažnis $k=2$, išorinės
+jėgos dažniai $\omega_1=3$ ir $\omega_2=1$.
+
+Bendrasis sprendinys yra $x=x_h+x_p$. Čia $x_h$ -- homogeninės lygties bendrasis sprendinys
+(laisvieji svyravimai), $x_p$ -- atskirasis nehomogeninės lygties sprendinys (priverstiniai
+svyravimai).
+
+%=====================================================================
+\section{Analizinis sprendimas}
+
+\subsection{Homogeninė lygtis}
+$x''+4x=0$. Charakteristinė lygtis:
+\[
+  r^2+4=0\quad\Longrightarrow\quad r_{1,2}=\pm2i .
+\]
+Šaknys menamos ($\alpha=0$, $\beta=2$), todėl
+\[
+  x_h(t)=C_1\cos2t+C_2\sin2t .
+\]
+
+\subsection{Atskirasis sprendinys (neapibrėžtųjų koeficientų metodas)}
+Dešinė pusė yra dviejų narių suma, todėl taikome superpozicijos principą: $x_p=x_{p1}+x_{p2}$, kur
+$x_{p1}''+4x_{p1}=\sin3t$ ir $x_{p2}''+4x_{p2}=9\cos t$.
+
+\emph{Rezonanso nėra:} skaičiai $3i$ ir $i$ nėra charakteristinės lygties šaknys ($\omega_1=3\neq2$,
+$\omega_2=1\neq2$), todėl atskirųjų sprendinių ieškome be daugiklio $t$.
+
+\paragraph{1) $f_1=\sin3t$.} Ieškome $x_{p1}=M\cos3t+N\sin3t$. Tada $x_{p1}''=-9x_{p1}$ ir
+\[
+  x_{p1}''+4x_{p1}=-5M\cos3t-5N\sin3t=\sin3t
+  \ \Longrightarrow\ M=0,\ N=-\tfrac15,
+  \quad x_{p1}=-\tfrac15\sin3t .
+\]
+
+\paragraph{2) $f_2=9\cos t$.} Ieškome $x_{p2}=P\cos t+Q\sin t$. Tada $x_{p2}''=-x_{p2}$ ir
+\[
+  x_{p2}''+4x_{p2}=3P\cos t+3Q\sin t=9\cos t
+  \ \Longrightarrow\ P=3,\ Q=0,
+  \quad x_{p2}=3\cos t .
+\]
+
+\subsection{Bendrasis sprendinys ir pradinės sąlygos}
+\[
+  x(t)=C_1\cos2t+C_2\sin2t-\tfrac15\sin3t+3\cos t,
+\]
+\[
+  x'(t)=-2C_1\sin2t+2C_2\cos2t-\tfrac35\cos3t-3\sin t .
+\]
+Pradinės sąlygos:
+\[
+  x(0)=C_1+3=0\ \Rightarrow\ C_1=-3,\qquad
+  x'(0)=2C_2-\tfrac35=2\ \Rightarrow\ C_2=\tfrac{13}{10}.
+\]
+Koši uždavinio sprendinys:
+\[
+  \boxed{x(t)=-3\cos2t+\frac{13}{10}\sin2t-\frac15\sin3t+3\cos t}
+\]
+
+\subsection{Patikrinimas}
+$x''(t)=12\cos2t-\tfrac{26}{5}\sin2t+\tfrac95\sin3t-3\cos t$, todėl
+\[
+  x''+4x=\big(12-12\big)\cos2t+\big(-\tfrac{26}{5}+\tfrac{26}{5}\big)\sin2t
+  +\big(\tfrac95-\tfrac45\big)\sin3t+\big(-3+12\big)\cos t=\sin3t+9\cos t ,
+\]
+o $x(0)=-3+3=0$, $x'(0)=\tfrac{13}{5}-\tfrac35=2$. Sprendinys teisingas.
+
+%=====================================================================
+\section{Palyginimas su kompiuterine programa}
+\texttt{SymPy} funkcija \texttt{dsolve} su pradinėmis sąlygomis grąžino
+\[
+  x(t)=\frac{13\sin2t}{10}-\frac{\sin3t}{5}+3\cos t-3\cos2t ,
+\]
+t.\,y. tą patį sprendinį: programoje \texttt{simplify} ranka ir \texttt{SymPy} gautų sprendinių
+skirtumą supaprastino iki $0$, o įstačius sprendinį į lygtį gauta tapatybė. Papildomai lygtis
+išspręsta skaitiškai (\texttt{solve\_ivp}, RK45): didžiausias skirtumas nuo analizinio sprendinio
+intervale $[0;20]$ yra $1.8\cdot10^{-9}$ (4~pav.).
+
+%=====================================================================
+\section{Sprendinio tyrimas, kai \texorpdfstring{$t\to+\infty$}{t -> +oo}. Periodas ir amplitudė}
+
+\paragraph{Elgesys, kai $t\to+\infty$.} Sprendinys yra trijų harmonikų suma:
+\[
+  x(t)=\underbrace{R\sin(2t+\varphi)}_{\text{laisvieji}}
+  \;\underbrace{-\;\tfrac15\sin3t\;+\;3\cos t}_{\text{priverstiniai}},
+\]
+\[
+  R=\sqrt{C_1^2+C_2^2}=\frac{\sqrt{1069}}{10}\approx3.2696,\quad
+  \varphi=\operatorname{arctg}\frac{C_1}{C_2}\approx-1.1619 .
+\]
+\begin{itemize}
+  \item Lygtyje nėra slopinimo (nario su $x'$), todėl laisvieji svyravimai \textbf{neslopsta} --
+        jie išlieka visą laiką su ta pačia amplitude $R$.
+  \item Rezonanso nėra ($\omega_1,\omega_2\neq k$), todėl amplitudė \textbf{neauga}.
+  \item Todėl sprendinys yra aprėžtas visiems $t$:
+        $|x(t)|\le R+\tfrac15+3\approx6.47$, ir \textbf{neturi ribos}, kai $t\to+\infty$ --
+        jis amžinai svyruoja tuo pačiu periodiniu režimu.
+\end{itemize}
+
+\paragraph{Periodas.} Dedamųjų periodai:
+$T_k=\frac{2\pi}{2}=\pi$, $T_1=\frac{2\pi}{3}$, $T_2=\frac{2\pi}{1}=2\pi$.
+Dažnių santykiai racionalūs, todėl $x(t)$ periodinė, o jos periodas lygus mažiausiam bendram
+dedamųjų periodų kartotiniui (dažnių $2,3,1$ didžiausias bendras daliklis lygus $1$):
+\[
+  \boxed{T=2\pi\approx6.2832}
+\]
+
+\paragraph{Amplitudė.} Kadangi $x(t)$ nėra viena sinusoidė, amplitudę apibrėžiame kaip
+didžiausią nuokrypį nuo pusiausvyros padėties per periodą (rasta skaitiškai programoje):
+\[
+  \boxed{A=\max_{t}|x(t)|\approx6.3226}\quad(\text{kai } t\approx2.9441+2\pi n),
+\]
+o svyravimų ribos $-6.3226\le x(t)\le4.2664$ (didžiausia reikšmė $4.2664$, kai $t\approx1.1914+2\pi n$).
+Atskirų dedamųjų amplitudės: laisvųjų svyravimų $R\approx3.2696$, priverstinių -- $\tfrac15$ ir $3$.
+
+\paragraph{Pastaba (rezonansas).} Jei išorinės jėgos dažnis sutaptų su savuoju, pvz. $\omega_1=k=2$,
+atskirojo sprendinio reikėtų ieškoti pavidalu $t(M\cos2t+N\sin2t)$ ir gautume narį
+$-\frac{t}{4}\cos2t$ -- svyravimų amplitudė augtų neaprėžtai, kai $t\to+\infty$. Programa šį
+atvejį atpažįsta automatiškai.
+
+%=====================================================================
+\section{Grafikai}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{fig1_sprendinys.png}
+  \caption{Koši uždavinio sprendinys $x(t)$, kai $0\le t\le20$; punktyrinės horizontalios linijos --
+  $\max x$ ir $\min x$, vertikalios -- periodų ribos $t=2\pi n$.
+  Paveikslėlyje matome, kad tarp vertikalių linijų kreivė kartojasi visiškai vienodai: kiekviename
+  periode yra du maksimumai ($4.27$ ir $2.81$) ir du minimumai ($-6.32$ ir $-0.22$), amplitudė nei
+  mažėja, nei didėja.
+  Grafikas toks, nes sprendinys yra dažnių $1$, $2$ ir $3$ harmonikų suma be slopinimo, o bendras
+  jų periodas yra $2\pi$.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{fig2_dedamosios.png}
+  \caption{Sprendinio dedamosios: laisvieji svyravimai $-3\cos2t+1.3\sin2t$, priverstiniai
+  $-\frac15\sin3t$ ir $3\cos t$, bei jų suma $x(t)$.
+  Paveikslėlyje matome, kad sprendinio formą daugiausia lemia laisvieji svyravimai (amplitudė $3.27$)
+  ir lėtas priverstinis narys $3\cos t$, o narys $-\frac15\sin3t$ beveik nepastebimas.
+  Grafikas toks, nes priverstinio svyravimo amplitudė lygi $\frac{|a|}{|k^2-\omega^2|}$: jėgai
+  $\sin3t$ ji yra $\frac{1}{5}$, o jėgai $9\cos t$ -- $\frac{9}{3}=3$.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.55\textwidth]{fig3_fazine.png}
+  \caption{Fazinė trajektorija $(x(t);\,x'(t))$, kai $0\le t\le20$; raudonas taškas -- pradinė
+  būsena $(0;\,2)$.
+  Paveikslėlyje matome uždarą kreivę (su kilpa), kuria taškas juda vis iš naujo, nors laikas
+  apima daugiau nei tris periodus.
+  Grafikas toks, nes sprendinys periodinis: po kiekvieno periodo $T=2\pi$ padėtis ir greitis
+  grįžta į tas pačias reikšmes, todėl trajektorija užsidaro.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{fig4_palyginimas.png}
+  \caption{Analizinio (\texttt{SymPy}) ir skaitinio (\texttt{solve\_ivp}) sprendinių palyginimas:
+  kairėje -- sprendiniai, dešinėje -- jų skirtumo modulis logaritminėje skalėje.
+  Paveikslėlyje matome, kad skaitinio sprendinio taškai guli ant analizinės kreivės, o skirtumas
+  neviršija $2\cdot10^{-9}$ ir labai lėtai auga.
+  Grafikas toks, nes skaitinis metodas kiekviename žingsnyje daro mažą paklaidą, kuri laikui bėgant
+  kaupiasi, o analizinis sprendinys yra tikslus.}
+\end{figure}
+
+%=====================================================================
+\section*{Išvados}
+\begin{enumerate}
+  \item Lygtis $x''+4x=\sin3t+9\cos t$ yra antrosios eilės tiesinė nehomogeninė su pastoviais
+        koeficientais; ji išspręsta charakteristinės lygties ir neapibrėžtųjų koeficientų metodu.
+  \item Koši uždavinio sprendinys
+        $x(t)=-3\cos2t+\frac{13}{10}\sin2t-\frac15\sin3t+3\cos t$ sutampa su \texttt{SymPy}
+        analiziniu sprendiniu, o skaitinis sprendinys nuo jo skiriasi mažiau nei $2\cdot10^{-9}$.
+  \item Kai $t\to+\infty$, sprendinys neslopsta ir neauga: jis aprėžtas ir periodinis.
+  \item Svyravimų periodas $T=2\pi$, amplitudė $\max|x(t)|\approx6.32$ (svyruoja tarp $-6.32$ ir
+        $4.27$).
+\end{enumerate}
+
+\newpage
+\section*{Priedas. Programos kodas}
+\lstinputlisting{lab3_var9.py}
+
+\end{document}

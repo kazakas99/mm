@@ -1,0 +1,11 @@
+SymPy sprendinys:  x(t) = 13*sin(2*t)/10 - sin(3*t)/5 + 3*cos(t) - 3*cos(2*t)
+Rankinis sprendinys: x(t) = 13*sin(2*t)/10 - sin(3*t)/5 + 3*cos(t) - 3*cos(2*t)
+Skirtumas su SymPy: 0
+Laisvųjų svyravimų amplitudė R = sqrt(C1^2 + C2^2) = sqrt(1069)/10 = 3.269557
+Įstačius į lygtį: 0
+x(0) = 0   x'(0) = 2
+max |analizinis - skaitinis| intervale [0; 20] = 1.779e-09
+Dažniai: [2, 3, 1];  periodas T = 2*pi/1 = 2*pi = 6.283185
+Amplitudė max|x(t)| = 6.322608 (kai t = 2.944081 + nT)
+Svyravimų ribos: -6.322608 <= x(t) <= 4.266389;  (max - min)/2 = 5.294498
+Kai t -> +oo: sprendinys aprėžtas ir periodinis (neslopsta ir neauga).
