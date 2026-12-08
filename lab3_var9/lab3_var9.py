@@ -1,6 +1,6 @@
 # Edvin Katenel
 # III laboratorinis darbas, variantas 9
-# x''(t) + K^2 x(t) = A sin(W1 t) + B cos(W2 t),  x(0) = X0,  x'(0) = V0
+# x''(t) + K^2 x(t) = F(t),  x(0) = X0,  x'(0) = V0
 import os
 import sys
 import numpy as np
@@ -15,6 +15,7 @@ os.chdir(os.path.dirname(os.path.abspath(__file__)))
 K = 2              # savasis dažnis: lygtyje x'' + K^2 x, t. y. x'' + 4x
 A, W1 = 1, 3       # pirmasis dešinės pusės narys A*sin(W1*t) = 1*sin(3t)
 B, W2 = 9, 1       # antrasis dešinės pusės narys B*cos(W2*t) = 9*cos(t)
+F = "A*sin(W1*t) + B*cos(W2*t)"   # dešinė pusė F(t); galima rašyti bet kokią, pvz. "5*sin(2*t) - cos(t)", "exp(-t)", "t**2"
 X0, V0 = 0, 2      # pradinės sąlygos: x(0) = X0, x'(0) = V0
 T_MAX = 20         # kintamojo intervalas: 0 <= t <= T_MAX (sprendimui ir grafikams)
 RODYTI = True      # True - atidaro grafikų langus, False - tik išsaugo .png failus
@@ -23,38 +24,58 @@ RODYTI = True      # True - atidaro grafikų langus, False - tik išsaugo .png f
 K, A, W1, B, W2, X0, V0 = (sp.nsimplify(v) for v in (K, A, W1, B, W2, X0, V0))
 t = sp.symbols('t', real=True)
 x = sp.Function('x')
+FT = sp.nsimplify(sp.sympify(F, locals={'A': A, 'W1': W1, 'B': B, 'W2': W2, 't': t}))
+print(f"Lygtis: x'' + {K**2}x = {FT},  x(0) = {X0},  x'(0) = {V0}")
 
 # analizinis sprendinys su SymPy
-lygtis = sp.Eq(x(t).diff(t, 2) + K**2 * x(t), A * sp.sin(W1 * t) + B * sp.cos(W2 * t))
+lygtis = sp.Eq(x(t).diff(t, 2) + K**2 * x(t), FT)
 spr = sp.dsolve(lygtis, x(t), ics={x(0): X0, x(t).diff(t).subs(t, 0): V0})
 x_sympy = sp.simplify(spr.rhs)
 print("SymPy sprendinys:  x(t) =", x_sympy)
 
+
+def harmonikos(f):
+    """F(t) išskaido į narius c*sin(w t), c*cos(w t) (konstanta - c*cos(0 t)); kitaip None."""
+    nariai = []
+    for narys in sp.Add.make_args(sp.expand(f)):
+        c, g = narys.as_independent(t, as_Add=False)
+        if g == 1:
+            nariai.append((c, sp.Integer(0), sp.cos))
+        elif isinstance(g, (sp.sin, sp.cos)) and (g.args[0] / t).is_number:
+            nariai.append((c, sp.simplify(g.args[0] / t), type(g)))
+        else:
+            return None
+    return nariai
+
+
 # rankinis sprendinys (neapibrėžtųjų koeficientų metodas, kai nėra rezonanso)
-rezonansas = (A != 0 and W1 == K) or (B != 0 and W2 == K)
-if rezonansas:
+harm = harmonikos(FT)
+rezonansas = harm is not None and any(w == K for c, w, f in harm)
+x_ranka = None
+if harm is None:
+    print("F(t) nėra sin, cos ir konstantų suma: rankinis sprendinys ir periodas neskaičiuojami.")
+elif rezonansas:
     print("Rezonansas: išorinės jėgos dažnis lygus savajam dažniui K =", K)
-    x_ranka = None
 else:
-    P1 = A / (K**2 - W1**2)
-    P2 = B / (K**2 - W2**2)
-    C1 = X0 - P2
-    C2 = (V0 - P1 * W1) / K
-    x_ranka = C1 * sp.cos(K * t) + C2 * sp.sin(K * t) + P1 * sp.sin(W1 * t) + P2 * sp.cos(W2 * t)
+    dalys = [(c / (K**2 - w**2), w, f) for c, w, f in harm]
+    C1 = X0 - sum(p for p, w, f in dalys if f == sp.cos)
+    C2 = (V0 - sum(p * w for p, w, f in dalys if f == sp.sin)) / K
+    x_ranka = C1 * sp.cos(K * t) + C2 * sp.sin(K * t) + sum(p * f(w * t) for p, w, f in dalys)
     print("Rankinis sprendinys: x(t) =", x_ranka)
     print("Skirtumas su SymPy:", sp.simplify(x_ranka - x_sympy))
     R = sp.sqrt(C1**2 + C2**2)
     print(f"Laisvųjų svyravimų amplitudė R = sqrt(C1^2 + C2^2) = {R} = {float(R):.6f}")
 
 # patikrinimas: įstatome į lygtį ir pradines sąlygas
-print("Įstačius į lygtį:", sp.simplify(x_sympy.diff(t, 2) + K**2 * x_sympy - (A * sp.sin(W1 * t) + B * sp.cos(W2 * t))))
-print("x(0) =", x_sympy.subs(t, 0), "  x'(0) =", sp.simplify(x_sympy.diff(t).subs(t, 0)))
+print("Įstačius į lygtį:", sp.simplify(x_sympy.diff(t, 2) + K**2 * x_sympy - FT))
+print("x(0) =", sp.simplify(x_sympy.subs(t, 0)), "  x'(0) =", sp.simplify(x_sympy.diff(t).subs(t, 0)))
 
 # skaitinis sprendinys (solve_ivp, RK45) palyginimui
 fx = sp.lambdify(t, x_sympy, 'numpy')
 fv = sp.lambdify(t, x_sympy.diff(t), 'numpy')
-fa, fw1, fb, fw2, fk = (float(v) for v in (A, W1, B, W2, K))
-sist = lambda tt, y: [y[1], fa * np.sin(fw1 * tt) + fb * np.cos(fw2 * tt) - fk**2 * y[0]]
+fF = sp.lambdify(t, FT, 'numpy')
+fk = float(K)
+sist = lambda tt, y: [y[1], float(fF(tt)) - fk**2 * y[0]]
 sk = solve_ivp(sist, (0, T_MAX), [float(X0), float(V0)], method='RK45',
                rtol=1e-10, atol=1e-12, dense_output=True)
 tt = np.linspace(0, T_MAX, 4000)
@@ -63,10 +84,11 @@ x_sk = sk.sol(tt)[0]
 print(f"max |analizinis - skaitinis| intervale [0; {T_MAX}] = {np.max(np.abs(x_an - x_sk)):.3e}")
 
 # periodas ir amplitudė
-dazniai = [K] + ([W1] if A != 0 else []) + ([W2] if B != 0 else [])
-if not rezonansas and R == 0:
-    dazniai = dazniai[1:]
-periodinis = (not rezonansas) and all((d / dazniai[0]).is_rational for d in dazniai)
+periodinis = False
+if x_ranka is not None:
+    dazniai = ([K] if R != 0 else []) + [w for c, w, f in harm if c != 0 and w != 0]
+    dazniai = list(dict.fromkeys(dazniai))
+    periodinis = len(dazniai) > 0 and all((d / dazniai[0]).is_rational for d in dazniai)
 if periodinis:
     g = dazniai[0]
     for d in dazniai[1:]:
@@ -75,19 +97,22 @@ if periodinis:
     tp = np.linspace(0, float(T), 200001)
     xp = fx(tp) * np.ones_like(tp)
     AMP = np.max(np.abs(xp))
-    print(f"Dažniai: {dazniai};  periodas T = 2*pi/{g} = {T} = {float(T):.6f}")
+    print(f"Dažniai: {dazniai};  periodas T = 2*pi/({g}) = {T} = {float(T):.6f}")
     print(f"Amplitudė max|x(t)| = {AMP:.6f} (kai t = {tp[np.argmax(np.abs(xp))]:.6f} + nT)")
     XMAX, XMIN = xp.max(), xp.min()
     print(f"Svyravimų ribos: {XMIN:.6f} <= x(t) <= {XMAX:.6f};  (max - min)/2 = {(XMAX - XMIN) / 2:.6f}")
     print("Kai t -> +oo: sprendinys aprėžtas ir periodinis (neslopsta ir neauga).")
 elif rezonansas:
     print("Kai t -> +oo: svyravimų amplitudė neaprėžtai auga (rezonansas), periodo nėra.")
+elif x_ranka is not None:
+    print("Kai t -> +oo: sprendinys aprėžtas, bet neperiodinis (dažnių santykis iracionalus arba x pastovus).")
 else:
-    print("Kai t -> +oo: sprendinys aprėžtas, bet neperiodinis (dažnių santykis iracionalus).")
+    print(f"max|x(t)| intervale [0; {T_MAX}] = {np.max(np.abs(x_an)):.6f};  "
+          "elgesį, kai t -> +oo, matyti iš sprendinio formulės ir grafiko.")
 
 # grafikai
 plt.rcParams.update({"font.size": 11})
-pav = rf"$x''+{sp.latex(K**2)}x={sp.latex(A * sp.sin(W1 * t) + B * sp.cos(W2 * t))}$, $x(0)={sp.latex(X0)}$, $x'(0)={sp.latex(V0)}$"
+pav = rf"$x''+{sp.latex(K**2)}x={sp.latex(FT)}$, $x(0)={sp.latex(X0)}$, $x'(0)={sp.latex(V0)}$"
 
 fig, ax = plt.subplots(figsize=(11, 4.4))
 ax.plot(tt, x_an, 'C0', lw=1.8, label='$x(t)$')
@@ -105,10 +130,12 @@ if x_ranka is not None:
     fig, ax = plt.subplots(figsize=(11, 4.4))
     ax.plot(tt, float(C1) * np.cos(fk * tt) + float(C2) * np.sin(fk * tt), 'C1', lw=1.2,
             label=rf'laisvieji: ${sp.latex(C1 * sp.cos(K * t) + C2 * sp.sin(K * t))}$')
-    if A != 0:
-        ax.plot(tt, float(P1) * np.sin(fw1 * tt), 'C2', lw=1.2, label=rf'priverstiniai: ${sp.latex(P1 * sp.sin(W1 * t))}$')
-    if B != 0:
-        ax.plot(tt, float(P2) * np.cos(fw2 * tt), 'C4', lw=1.2, label=rf'priverstiniai: ${sp.latex(P2 * sp.cos(W2 * t))}$')
+    spalvos = ['C2', 'C4', 'C5', 'C6', 'C8', 'C9']
+    for i, (p, w, f) in enumerate(dalys):
+        if p != 0:
+            narys = p * f(w * t)
+            ax.plot(tt, sp.lambdify(t, narys, 'numpy')(tt) * np.ones_like(tt), spalvos[i % len(spalvos)],
+                    lw=1.2, label=rf'priverstiniai: ${sp.latex(narys)}$')
     ax.plot(tt, x_an, 'k', lw=2, alpha=.6, label='$x(t)$ (suma)')
     ax.set_xlabel('$t$'); ax.set_ylabel('$x$'); ax.set_title('Sprendinio dedamosios', fontsize=11)
     ax.grid(alpha=.3); ax.legend(fontsize=9, loc='upper center', bbox_to_anchor=(0.5, -0.17), ncol=4)
